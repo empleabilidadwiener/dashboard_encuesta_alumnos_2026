@@ -217,7 +217,8 @@ const DataLoader = {
       upper.includes('ADMINISTRACIÓN') || upper.includes('ADMINISTRACION') ||
       upper.includes('CONTABILIDAD') ||
       upper.includes('TURISMO') ||
-      upper.includes('MARKETING')
+      upper.includes('MARKETING') ||
+      upper.includes('COMUNICACIÓN') || upper.includes('COMUNICACION')
     ) {
       return 'Negocios';
     }
@@ -230,10 +231,9 @@ const DataLoader = {
       return 'Ingeniería';
     }
 
-    // Derecho y Humanidades / Comunicación
+    // Derecho y Ciencia Política
     if (
-      upper.includes('DERECHO') ||
-      upper.includes('COMUNICACIÓN') || upper.includes('COMUNICACION')
+      upper.includes('DERECHO')
     ) {
       return 'Derecho y Ciencia Política';
     }
