@@ -5028,3 +5028,14 @@ body.editing-mode-active canvas:hover {
 
 
 
+
+/* Edición de textos oculta para los usuarios. Para volver a mostrar los botones, borrar este bloque. */
+.nav-section:has(+ #nav-btn-editor),
+#nav-btn-editor,
+#nav-btn-toggle-view,
+#nav-btn-revert,
+#nav-btn-restore,
+.btn-toggle-editor,
+.editor-toggle-wrap {
+  display: none !important;
+}
