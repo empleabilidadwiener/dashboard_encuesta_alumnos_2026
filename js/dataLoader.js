@@ -152,6 +152,22 @@ const DataLoader = {
     return data;
   },
 
+  // Universo matriculado según los filtros. El padrón solo trae totales por carrera, sede y ciclo
+  // por separado: si se combinan dimensiones no hay universo y se devuelve null.
+  getUniversoMatriculado(filters = {}) {
+    const activo = v => !!v && v !== 'Todas' && v !== 'Todos';
+    const suma = (tipo, incluye) => this.getUniverso()
+      .filter(u => u.tipo_desglose === tipo && incluye(String(u.categoria).trim()))
+      .reduce((total, u) => total + u.universo, 0);
+    const porPrograma = activo(filters.carrera) || activo(filters.facultad);
+    if ([porPrograma, activo(filters.sede), activo(filters.ciclo)].filter(Boolean).length > 1) return null;
+    if (activo(filters.carrera)) return suma('Carrera', c => c.toUpperCase() === filters.carrera.toUpperCase());
+    if (activo(filters.facultad)) return suma('Carrera', c => this.getFacultadForCarrera(c) === filters.facultad);
+    if (activo(filters.sede)) return suma('Sede', c => c === filters.sede);
+    if (activo(filters.ciclo)) return suma('Ciclo', c => c === String(filters.ciclo));
+    return suma('Carrera', () => true);
+  },
+
   getFilteredUniverso(filters = {}) {
     let data = this.universo || [];
     return data;

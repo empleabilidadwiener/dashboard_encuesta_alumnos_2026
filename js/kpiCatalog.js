@@ -29,11 +29,11 @@ const KPICatalog = {
       tintClass: 'kpi-tint-warm',
       calcular: (data) => {
         const muestra = data ? data.length : 0;
-        const universo = 23639;
-        const pct = (muestra / universo) * 100;
+        const universo = DataLoader.getUniversoMatriculado(window.App?.filters);
+        const pct = universo ? (muestra / universo) * 100 : 0;
         return {
-          valor: `${pct.toFixed(1)}%`,
-          descripcion: `${muestra.toLocaleString()} de ${universo.toLocaleString()} matriculados`,
+          valor: universo ? `${pct.toFixed(1)}%` : '—',
+          descripcion: universo ? `${muestra.toLocaleString()} de ${universo.toLocaleString()} matriculados` : 'Sin universo para esta combinación de filtros',
           valorNumerico: pct
         };
       }

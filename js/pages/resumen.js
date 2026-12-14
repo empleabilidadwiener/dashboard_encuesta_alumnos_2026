@@ -20,6 +20,11 @@ export async function loadResumenPage(container, data = [], filters = {}) {
 
   const currentFilters = window.App?.filters || filters || { facultad: 'Todas', carrera: 'Todas', ciclo: 'Todos' };
   const totalMuestra = data.length || 0;
+  const universo = DataLoader.getUniversoMatriculado(currentFilters);
+  const representatividad = universo ? `${((totalMuestra / universo) * 100).toFixed(1)}%` : '—';
+  const detalleUniverso = universo
+    ? `${totalMuestra.toLocaleString()} de ${universo.toLocaleString()} alumnos matriculados`
+    : 'El padrón no trae universo para esta combinación de filtros';
 
   // Trabajadores y Métricas
   const stats = Calculations.getStats(data);
@@ -118,8 +123,8 @@ export async function loadResumenPage(container, data = [], filters = {}) {
 
         <div class="exec-kpi-box kpi-tint-white">
           <div class="exec-kpi-title">Representatividad</div>
-          <div class="exec-kpi-number">30.6%</div>
-          <div class="exec-kpi-desc">${totalMuestra.toLocaleString()} de 23,639 alumnos matriculados</div>
+          <div class="exec-kpi-number">${representatividad}</div>
+          <div class="exec-kpi-desc">${detalleUniverso}</div>
         </div>
 
         <div class="exec-kpi-box kpi-tint-wiener">
