@@ -21,29 +21,29 @@ export async function loadResultadosGeneralesPage(container, data = [], filters 
   // 1. Elementos de empleabilidad
   const elemDist = Calculations.countMultiSelect(data, 'elementos_empleabilidad');
   const cvEntry = elemDist.entries.find(e => e.label.toLowerCase().includes('cv'));
-  const pctCV = cvEntry ? (cvEntry.percentMuestra).toFixed(1) : '0';
+  const pctCV = cvEntry ? (cvEntry.percentMuestra) : '0';
   const cvCount = cvEntry ? cvEntry.count : 0;
 
   // 2. Autoeficacia promedio
   const autoScores = Calculations.getAutoeficaciaScores(data);
   const avgAuto = autoScores.length > 0
-    ? (autoScores.reduce((acc, curr) => acc + curr.pctAltaEficacia, 0) / autoScores.length).toFixed(1)
+    ? (autoScores.reduce((acc, curr) => acc + curr.pctAltaEficacia, 0) / autoScores.length)
     : '0';
 
   // 3. Uso de Bolsa de Trabajo
   const bolsaDist = Calculations.countDistribution(data, 'servicio_bolsa_laboral');
   const usoBolsaEntry = bolsaDist.entries.find(e => {
     const low = e.label.toLowerCase();
-    return low.includes('lo he usado') || low.includes('utilizado');
+    return low.startsWith('lo he usado');
   });
   const totalBolsaValidos = bolsaDist.totalValidos || total;
-  const pctUsoBolsa = usoBolsaEntry ? (usoBolsaEntry.count / totalBolsaValidos * 100).toFixed(1) : '0';
+  const pctUsoBolsa = usoBolsaEntry ? (usoBolsaEntry.count / totalBolsaValidos * 100) : '0';
   const usoBolsaCount = usoBolsaEntry ? usoBolsaEntry.count : 0;
 
   // 4. Interés en talleres / formación
   const intDist = Calculations.countMultiSelect(data, 'servicios_interes_12m');
-  const talleresEntry = intDist.entries.find(e => e.label.toLowerCase().includes('taller') || e.label.toLowerCase().includes('curso'));
-  const pctTalleres = talleresEntry ? (talleresEntry.percentMuestra).toFixed(1) : '84.6';
+  const talleresEntry = intDist.entries.find(e => e.label.toLowerCase().includes('taller'));
+  const pctTalleres = talleresEntry ? talleresEntry.percentMuestra : 0;
 
   // 5. Familiaridad institucional promedio
   const servMatrix = Calculations.getServiciosWienerMatrix(data);
@@ -51,7 +51,7 @@ export async function loadResultadosGeneralesPage(container, data = [], filters 
   servMatrix.forEach(s => {
     sumaFamiliaridad += ((s.pctUtilizado ?? s.pctUso ?? 0) + (s.pctConoce ?? s.pctConoceNoUso ?? 0));
   });
-  const pctConocimientoGlobal = servMatrix.length > 0 ? (sumaFamiliaridad / servMatrix.length).toFixed(1) : '0';
+  const pctConocimientoGlobal = servMatrix.length > 0 ? (sumaFamiliaridad / servMatrix.length) : '0';
 
   // Opciones de filtros
   const facultades = DataLoader.getFacultades();
@@ -149,7 +149,7 @@ export async function loadResultadosGeneralesPage(container, data = [], filters 
         <div class="exec-kpi-box kpi-tint-white">
           <div class="exec-kpi-title">Interés en Talleres</div>
           <div class="exec-kpi-number">${Math.round(pctTalleres)}%</div>
-          <div class="exec-kpi-desc">Demanda de capacitación extracurricular</div>
+          <div class="exec-kpi-desc">${talleresEntry ? talleresEntry.count.toLocaleString() : 0} quieren usarlos en los próximos 12 meses</div>
         </div>
 
         <div class="exec-kpi-box kpi-tint-green">
@@ -163,7 +163,7 @@ export async function loadResultadosGeneralesPage(container, data = [], filters 
       <!-- Herramientas con las que cuenta -->
       <div class="exec-panel" data-visual-id="resgen-herramientas" style="margin-bottom: 22px;">
         <div class="exec-panel-title">Herramientas de Empleabilidad con las que Cuenta el Estudiante</div>
-        <p class="exec-section-desc" style="margin: -6px 0 12px 0;">Instrumentos e insumos profesionales preparados para inserción laboral (% de menciones)</p>
+        <p class="exec-section-desc" style="margin: -6px 0 12px 0;">Instrumentos e insumos profesionales preparados para inserción laboral (% de estudiantes)</p>
         <div class="exec-chart-canvas-wrap" style="height: 280px;">
           <canvas id="chart-resgen-herramientas"></canvas>
         </div>
@@ -212,7 +212,7 @@ export async function loadResultadosGeneralesPage(container, data = [], filters 
 
       <!-- Notas metodológicas y pie directivo -->
       <div class="exec-footer-notes">
-        <p>Nota metodológica: Las preguntas de reactivos múltiples permiten selección no excluyente; los porcentajes expresan la proporción de menciones sobre el total de estudiantes evaluados.</p>
+        <p>Nota metodológica: Las preguntas de reactivos múltiples permiten selección no excluyente; los porcentajes expresan la proporción de estudiantes que marcó cada opción, sobre quienes respondieron, y no suman 100%.</p>
         <p>Fuente: Encuesta Laboral a Estudiantes 2026 – Universidad Norbert Wiener. Muestra total de 7,233 estudiantes.</p>
       </div>
 
@@ -458,7 +458,8 @@ function createChartServiciosWiener(data) {
   const labels = matrix.map(m => m.servicio || m.nombre);
   const normalized = matrix.map(m => {
     const counts = [m.uso || 0, m.conoceNoUso || 0, m.noConoce || 0];
-    return Calculations.distributePercentagesTo100(counts);
+    const total = counts.reduce((a, c) => a + c, 0) || 1;
+    return counts.map(c => Math.round((c / total) * 100));
   });
   const dataUtilizado = normalized.map(p => p[0]);
   const dataConoce = normalized.map(p => p[1]);

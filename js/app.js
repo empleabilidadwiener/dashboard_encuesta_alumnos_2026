@@ -1,13 +1,13 @@
 // js/app.js — Router y controlador principal para Encuesta a Estudiantes 2026
 // Universidad Norbert Wiener — Dirección de Desarrollo Profesional y Alumni
 
-import { loadResumenPage } from './pages/resumen.js?v=20261214_universo';
-import { loadEmpleabilidadPage } from './pages/empleabilidad.js?v=20261214_universo';
-import { loadPerfilNoTrabajaPage } from './pages/perfil-no-trabaja.js?v=20261214_universo';
-import { loadResultadosGeneralesPage } from './pages/resultados-generales.js?v=20261214_universo';
-import { loadResultadosEncuestaPage } from './pages/resultados-encuesta.js?v=20261214_universo';
-import { loadRepresentatividadPage } from './pages/representatividad.js?v=20261214_universo';
-import { loadVisorDatosPage } from './pages/visor-datos.js?v=20261214_universo';
+import { loadResumenPage } from './pages/resumen.js?v=20261215_informe';
+import { loadEmpleabilidadPage } from './pages/empleabilidad.js?v=20261215_informe';
+import { loadPerfilNoTrabajaPage } from './pages/perfil-no-trabaja.js?v=20261215_informe';
+import { loadResultadosGeneralesPage } from './pages/resultados-generales.js?v=20261215_informe';
+import { loadResultadosEncuestaPage } from './pages/resultados-encuesta.js?v=20261215_informe';
+import { loadRepresentatividadPage } from './pages/representatividad.js?v=20261215_informe';
+import { loadVisorDatosPage } from './pages/visor-datos.js?v=20261215_informe';
 
 const App = {
   currentPage: 'resumen',

@@ -32,14 +32,15 @@ export async function loadEmpleabilidadPage(container, data = [], filters = {}) 
     const p = (d.pertinencia_carrera || '').toLowerCase();
     return p.includes('totalmente') || p.includes('parcialmente');
   }).length;
-  const pctPertinencia = conPert.length > 0 ? (rel / conPert.length * 100).toFixed(1) : 0;
+  const pctPertinencia = conPert.length > 0 ? (rel / conPert.length * 100) : 0;
 
   // 2. Ajuste horario académico
   const conAjuste = trabajadores.filter(d => {
     const a = (d.ajuste_horario || '').toLowerCase();
     return a === 'sí' || a === 'si' || a.includes('parcialmente');
   }).length;
-  const pctAjuste = totalTrabajadores > 0 ? (conAjuste / totalTrabajadores * 100).toFixed(1) : 0;
+  const baseAjuste = Calculations.conRespuesta(trabajadores, 'ajuste_horario').length;
+  const pctAjuste = baseAjuste > 0 ? (conAjuste / baseAjuste * 100) : 0;
 
   // 3. Satisfacción
   const conSatValidos = trabajadores.filter(d => d.satisfaccion_actividad && d.satisfaccion_actividad !== '#N/A');
@@ -47,15 +48,16 @@ export async function loadEmpleabilidadPage(container, data = [], filters = {}) 
     const s = (d.satisfaccion_actividad || '').trim().toLowerCase();
     return s === 'satisfecho' || s === 'muy satisfecho';
   }).length;
-  const pctSatisfaccion = conSatValidos.length > 0 ? (satPositiva / conSatValidos.length * 100).toFixed(1) : 0;
+  const pctSatisfaccion = conSatValidos.length > 0 ? (satPositiva / conSatValidos.length * 100) : 0;
 
   // 4. Primera experiencia
   const con1raExp = trabajadores.filter(d => (d.primera_experiencia || '').trim().toLowerCase() === 'sí').length;
-  const pct1raExp = totalTrabajadores > 0 ? (con1raExp / totalTrabajadores * 100).toFixed(1) : 0;
+  const base1raExp = Calculations.conRespuesta(trabajadores, 'primera_experiencia').length;
+  const pct1raExp = base1raExp > 0 ? (con1raExp / base1raExp * 100) : 0;
 
   // 5. Modalidad presencial
   const conPresencial = trabajadores.filter(d => (d.modalidad_trabajo || '').toLowerCase().includes('presencial')).length;
-  const pctPresencial = totalTrabajadores > 0 ? (conPresencial / totalTrabajadores * 100).toFixed(1) : 0;
+  const pctPresencial = totalTrabajadores > 0 ? (conPresencial / totalTrabajadores * 100) : 0;
 
   // Opciones de filtros
   const facultades = DataLoader.getFacultades();
@@ -147,7 +149,7 @@ export async function loadEmpleabilidadPage(container, data = [], filters = {}) 
         <div class="exec-kpi-box kpi-tint-wiener">
           <div class="exec-kpi-title">Flexibilidad Horaria</div>
           <div class="exec-kpi-number">${Math.round(pctAjuste)}%</div>
-          <div class="exec-kpi-desc">${conAjuste.toLocaleString()} pueden adecuar horario a clases</div>
+          <div class="exec-kpi-desc">${conAjuste.toLocaleString()} de ${baseAjuste.toLocaleString()} que respondieron</div>
         </div>
 
         <div class="exec-kpi-box kpi-tint-wiener">
@@ -159,7 +161,7 @@ export async function loadEmpleabilidadPage(container, data = [], filters = {}) 
         <div class="exec-kpi-box kpi-tint-white">
           <div class="exec-kpi-title">Primera Experiencia</div>
           <div class="exec-kpi-number">${Math.round(pct1raExp)}%</div>
-          <div class="exec-kpi-desc">${con1raExp.toLocaleString()} inician su trayectoria laboral</div>
+          <div class="exec-kpi-desc">${con1raExp.toLocaleString()} de ${base1raExp.toLocaleString()} que respondieron</div>
         </div>
 
         <div class="exec-kpi-box kpi-tint-green">
@@ -197,7 +199,7 @@ export async function loadEmpleabilidadPage(container, data = [], filters = {}) 
         <div class="exec-panel-title">
           <i class="fas fa-hand-holding-usd" style="color: #07C8CC; margin-right: 8px;"></i> Actividad Remunerada por Carrera
         </div>
-        <p class="exec-section-desc" style="margin: -6px 0 14px 0;">Comparativo porcentual entre Actividad Remunerada y Sin Remuneración / Formativa sobre el total de estudiantes ocupados (Empleabilidad Final)</p>
+        <p class="exec-section-desc" style="margin: -6px 0 14px 0;">Comparativo porcentual entre Actividad Remunerada y No / no especifica, sobre el total de estudiantes ocupados (Empleabilidad Final)</p>
         <div class="exec-chart-canvas-wrap" style="height: 480px;">
           <canvas id="chart-emp-remun-carrera"></canvas>
         </div>
@@ -314,6 +316,7 @@ export async function loadEmpleabilidadPage(container, data = [], filters = {}) 
       <!-- Notas metodológicas y pie directivo -->
       <div class="exec-footer-notes">
         <p>Nota metodológica: El módulo de Estudiantes que Trabajan comprende a encuestados con actividad remunerada dependiente, internados clínicos, servicios independientes o negocios formales e informales.</p>
+        <p>Sobre los estudiantes en internado (1,416 en el total): no tienen dato de ingresos, ajuste de horario ni primera experiencia, por lo que no entran en esos porcentajes; en pertinencia figuran como «totalmente relacionada». En actividad remunerada, «No / no especifica» reúne 175 que no perciben, 1,416 en internado y 540 que prefirieron no responder.</p>
         <p>Fuente: Encuesta Laboral a Estudiantes 2026 – Universidad Norbert Wiener. Submuestra de 4,400 estudiantes ocupados.</p>
       </div>
 
@@ -1569,7 +1572,7 @@ function createChartEmpRemunCarrera(data) {
           categoryPercentage: 0.82
         },
         {
-          label: 'Sin Remuneración / Formativa (%)',
+          label: 'No / no especifica (%)',
           data: noRemuneradaData,
           backgroundColor: '#D1D5DB',
           borderRadius: 2,

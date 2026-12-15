@@ -126,35 +126,6 @@ const Charts = {
     });
   },
 
-  _normalize100PercentStackedData(labels, datasets) {
-    if (!labels || !datasets || datasets.length === 0) return;
-    for (let i = 0; i < labels.length; i++) {
-      const values = datasets.map(ds => Number(ds.data[i]) || 0);
-      const sum = values.reduce((a, b) => a + b, 0);
-      if (sum > 0 && sum >= 95 && sum <= 105 && sum !== 100) {
-        if (typeof Calculations !== 'undefined' && typeof Calculations.distributePercentagesTo100 === 'function') {
-          const adjusted = Calculations.distributePercentagesTo100(values);
-          datasets.forEach((ds, dIdx) => {
-            ds.data[i] = adjusted[dIdx];
-          });
-        } else {
-          let maxIdx = 0;
-          let maxVal = -1;
-          for (let j = 0; j < datasets.length; j++) {
-            const val = datasets[j].data[i] || 0;
-            if (val > maxVal) {
-              maxVal = val;
-              maxIdx = j;
-            }
-          }
-          if (maxIdx !== -1) {
-            datasets[maxIdx].data[i] += (100 - sum);
-          }
-        }
-      }
-    }
-  },
-
   destroy(canvasId) {
     if (this.instances[canvasId]) {
       this.instances[canvasId].destroy();
@@ -541,11 +512,6 @@ const Charts = {
     if (!hasData) { this.showEmpty(canvasId, options.emptyMessage); return null; }
     this.hideEmpty(canvasId);
 
-    // Si es un gráfico de 100% apilado (max: 100), forzamos a que las sumas redondeadas den exactamente 100
-    if (options.scales && options.scales.y && options.scales.y.max === 100) {
-      this._normalize100PercentStackedData(labels, datasets);
-    }
-
     const palette = options.colors || this.colors.mixed;
 
     const config = {
@@ -618,14 +584,6 @@ const Charts = {
     const hasData = labels && labels.length > 0 && datasets.some(ds => ds.data && ds.data.some(v => v > 0));
     if (!hasData) { this.showEmpty(canvasId, options.emptyMessage); return null; }
     this.hideEmpty(canvasId);
-
-    // Si es un gráfico de 100% apilado (max: 100), forzamos a que las sumas redondeadas den exactamente 100
-    if (options.scales && options.scales.x && options.scales.x.max === 100) {
-      this._normalize100PercentStackedData(labels, datasets);
-    } else if (!options.scales || !options.scales.x || options.scales.x.max === undefined || options.scales.x.max === 100) {
-      // Por defecto en createHorizontalStackedBarChart el max es 100 (línea 600 aprox)
-      this._normalize100PercentStackedData(labels, datasets);
-    }
 
     const palette = options.colors || this.colors.mixed;
 

@@ -41,10 +41,12 @@ export async function loadResumenPage(container, data = [], filters = {}) {
     const a = (d.ajuste_horario || '').toLowerCase();
     return a === 'sí' || a === 'si' || a.includes('parcialmente');
   }).length;
-  const pctAjuste = totalTrabajando > 0 ? Math.round((conAjuste / totalTrabajando) * 100) : 0;
+  const baseAjuste = Calculations.conRespuesta(trabajadores, 'ajuste_horario').length;
+  const pctAjuste = baseAjuste > 0 ? Math.round((conAjuste / baseAjuste) * 100) : 0;
 
   const con1raExp = trabajadores.filter(d => (d.primera_experiencia || '').trim().toLowerCase() === 'sí').length;
-  const pct1raExp = totalTrabajando > 0 ? Math.round((con1raExp / totalTrabajando) * 100) : 0;
+  const base1raExp = Calculations.conRespuesta(trabajadores, 'primera_experiencia').length;
+  const pct1raExp = base1raExp > 0 ? Math.round((con1raExp / base1raExp) * 100) : 0;
 
   // Opciones de filtros
   const facultades = DataLoader.getFacultades();
@@ -67,6 +69,7 @@ export async function loadResumenPage(container, data = [], filters = {}) {
       <!-- Título principal y subtítulo directivo -->
       <h1 class="exec-header-title">Encuesta de Empleabilidad a Estudiantes 2026</h1>
       <div class="exec-header-subtitle">Pregrado y Semipresencial &nbsp;|&nbsp; Resultados finales consolidados 2026</div>
+      <a class="btn-descargar-informe" href="informe/Informe_Encuesta_Estudiantes_2026_UNW.pdf" download><i class="fas fa-file-pdf" aria-hidden="true"></i> Descargar informe (PDF)</a>
 
       <!-- Filtros integrados idénticos a la maqueta -->
       <div class="exec-filters-bar">
@@ -244,7 +247,7 @@ export async function loadResumenPage(container, data = [], filters = {}) {
         <div class="exec-panel-title">
           <i class="fas fa-hand-holding-usd" style="color: #07C8CC; margin-right: 8px;"></i> Actividad Remunerada por Carrera
         </div>
-        <p class="exec-section-desc" style="margin: -6px 0 14px 0;">Comparativo porcentual entre Actividad Remunerada y Sin Remuneración / Formativa sobre el total de estudiantes ocupados (Empleabilidad Final)</p>
+        <p class="exec-section-desc" style="margin: -6px 0 14px 0;">Comparativo porcentual entre Actividad Remunerada y No / no especifica, sobre el total de estudiantes ocupados (Empleabilidad Final)</p>
         <div class="exec-chart-canvas-wrap" style="height: 540px;">
           <canvas id="chart-exec-remun-carrera"></canvas>
         </div>
@@ -297,7 +300,7 @@ export async function loadResumenPage(container, data = [], filters = {}) {
               <div class="exec-desarrollo-data" style="margin: 6px 0;">
                 <span class="exec-desarrollo-pct" style="font-size: 28px;">${pctAjuste}%</span>
               </div>
-              <div class="exec-desarrollo-sentence" style="font-size: 12.5px;">${conAjuste.toLocaleString()} de ${totalTrabajando.toLocaleString()} estudiantes pueden adecuar su jornada a sus clases.</div>
+              <div class="exec-desarrollo-sentence" style="font-size: 12.5px;">${conAjuste.toLocaleString()} de ${baseAjuste.toLocaleString()} estudiantes que respondieron pueden adecuar su jornada a sus clases, total o parcialmente.</div>
             </div>
 
             <div class="exec-desarrollo-box" style="padding: 16px 20px;">
@@ -305,7 +308,7 @@ export async function loadResumenPage(container, data = [], filters = {}) {
               <div class="exec-desarrollo-data" style="margin: 6px 0;">
                 <span class="exec-desarrollo-pct" style="font-size: 28px;">${pct1raExp}%</span>
               </div>
-              <div class="exec-desarrollo-sentence" style="font-size: 12.5px;">${con1raExp.toLocaleString()} estudiantes inician su primera experiencia profesional durante la carrera.</div>
+              <div class="exec-desarrollo-sentence" style="font-size: 12.5px;">${con1raExp.toLocaleString()} de ${base1raExp.toLocaleString()} estudiantes que respondieron viven su primera experiencia laboral o formativa.</div>
             </div>
           </div>
         </div>
@@ -315,6 +318,7 @@ export async function loadResumenPage(container, data = [], filters = {}) {
       <!-- Notas metodológicas y pie directivo -->
       <div class="exec-footer-notes">
         <p>Nota metodológica: Nivel de Empleabilidad = Estudiantes con actividad laboral o formativa (PEA Ocupada, 4,400) / Población Económicamente Activa evaluada (PEA = Sí + No de la columna central de empleabilidad, 5,726 estudiantes = 76.8%). Excluye a los 1,507 estudiantes inactivos con dedicación exclusiva a sus estudios (No PEA).</p>
+        <p>Sobre los estudiantes en internado (1,416 en el total): no tienen dato de ingresos, ajuste de horario ni primera experiencia, por lo que no entran en esos porcentajes; en pertinencia figuran como «totalmente relacionada». En actividad remunerada, «No / no especifica» reúne 175 que no perciben, 1,416 en internado y 540 que prefirieron no responder.</p>
         <p>Fuente: Encuesta Laboral a Estudiantes 2026 – Universidad Norbert Wiener. Muestra total de 7,233 estudiantes (cobertura del 30.6% sobre 23,639 matriculados).</p>
       </div>
 
@@ -1248,7 +1252,7 @@ function createChartRemunCarrera(data) {
           categoryPercentage: 0.82
         },
         {
-          label: 'Sin Remuneración / Formativa (%)',
+          label: 'No / no especifica (%)',
           data: noRemuneradaData,
           backgroundColor: '#D1D5DB',
           borderRadius: 2,

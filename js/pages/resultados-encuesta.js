@@ -16,7 +16,7 @@ const QUESTIONS = [
   {
     id: 'actividad_remunerada',
     titulo: '2. ¿Percibe remuneración por su ocupación actual? (Actividad Remunerada)',
-    subtitulo: 'Distribución porcentual calculada sobre el total de 4,400 estudiantes ocupados. Se omite de la visualización la categoría "Sin especificar / Formativa" (1,956 alumnos, 44.5%) para reflejar la tasa real sin sesgo estadístico.',
+    subtitulo: 'Sobre el total de estudiantes ocupados. «No especifica» reúne a quienes están en internado, sin dato de ingresos, y a quienes prefirieron no responder.',
     icono: 'fas fa-hand-holding-usd',
     family: 'Situación Laboral y Condición de Actividad',
     col: 'actividad_remunerada',
@@ -31,6 +31,7 @@ const QUESTIONS = [
     family: 'Situación Laboral y Condición de Actividad',
     col: 'actividad_principal',
     badge: 'Ocupación',
+    filterOccupied: true,
     chartType: 'horizontal_bar'
   },
   {
@@ -153,6 +154,7 @@ const QUESTIONS = [
     family: 'Búsqueda de Empleo y Barreras',
     col: 'intencion_busqueda',
     badge: 'Escala Temporal',
+    filterDesocupados: true,
     chartType: 'horizontal_bar'
   },
   {
@@ -162,6 +164,7 @@ const QUESTIONS = [
     family: 'Búsqueda de Empleo y Barreras',
     col: 'tiempo_busqueda',
     badge: 'Duración',
+    filterDesocupados: true,
     chartType: 'bar'
   },
   {
@@ -171,6 +174,7 @@ const QUESTIONS = [
     family: 'Búsqueda de Empleo y Barreras',
     col: 'participado_entrevista',
     badge: 'Selección',
+    filterDesocupados: true,
     chartType: 'doughnut'
   },
   {
@@ -180,6 +184,7 @@ const QUESTIONS = [
     family: 'Búsqueda de Empleo y Barreras',
     col: 'factores_dificultan',
     badge: 'Opción Múltiple',
+    filterDesocupados: true,
     chartType: 'horizontal_bar',
     multiSelect: true
   },
@@ -190,6 +195,7 @@ const QUESTIONS = [
     family: 'Búsqueda de Empleo y Barreras',
     col: 'experiencia_previa',
     badge: 'Antecedentes',
+    filterDesocupados: true,
     chartType: 'doughnut'
   },
 
@@ -368,7 +374,7 @@ const QUESTIONS = [
 // Orden natural de variables escalares, ordinales y cronológicas (Buenas prácticas BI)
 const ORDINAL_ORDERS = {
   empleabilidad_final: ['Sí', 'No'],
-  actividad_remunerada: ['Sí', 'No'],
+  actividad_remunerada: ['Sí', 'No', 'No especifica'],
   formalizacion_negocio: [
     'Formalizado: cuenta con RUC activo y actividad declarada',
     'En proceso de formalización',
@@ -401,9 +407,7 @@ const ORDINAL_ORDERS = {
   ],
   intencion_busqueda: [
     'Estoy buscando activamente',
-    'Quiero empezar a buscar en los próximos tres meses',
-    'Quiero buscar más adelante',
-    'Actualmente no tengo previsto buscar trabajo o prácticas'
+    'Quiero empezar a buscar en los próximos tres meses'
   ],
   tiempo_busqueda: [
     'Menos de 1 mes',
@@ -465,7 +469,6 @@ function cleanValue(q, rawVal) {
   const low = v.toLowerCase();
 
   if (q.id === 'actividad_remunerada') {
-    if (low === 'no especifica' || low.includes('sin especificar')) return null;
     return v;
   }
 
@@ -519,6 +522,8 @@ function getQuestionDataset(q, data) {
   if (q.filterOccupied) {
     return data.filter(d => (d.empleabilidad_final || '').trim() === 'Sí');
   }
+  // Misma base que la página "No Trabajan": PEA desocupada, sin inactivos.
+  if (q.filterDesocupados) return Calculations.getRespuestasPeaDesocupados(data);
   return data;
 }
 
@@ -532,7 +537,7 @@ function getOrderedDistribution(q, data) {
     return {
       labels: valid.map(e => e.label),
       counts: valid.map(e => e.count),
-      percents: valid.map(e => Math.round((e.count / total) * 1000) / 10),
+      percents: valid.map(e => (e.count / total) * 100),
       total
     };
   }
@@ -572,17 +577,13 @@ function getOrderedDistribution(q, data) {
     }
   }
 
-  const denom = (q.id === 'actividad_remunerada') ? (subset.length || 1) : (totalValidos || 1);
-  let percents = entries.map(e => Math.round((e.count / denom) * 1000) / 10);
-  if (!q.multiSelect && q.id !== 'actividad_remunerada' && !q.topLimit && totalValidos > 0 && window.Calculations?.distributePercentagesTo100) {
-    percents = Calculations.distributePercentagesTo100(entries.map(e => e.count));
-  }
+  const denom = totalValidos || 1;
+  const percents = entries.map(e => (e.count / denom) * 100);
   return {
     labels: entries.map(e => e.label),
     counts: entries.map(e => e.count),
     percents,
-    total: denom,
-    totalOmitidos: (q.id === 'actividad_remunerada') ? (subset.length - totalValidos) : 0
+    total: denom
   };
 }
 
@@ -643,11 +644,7 @@ function renderGeneralChart(canvasId, q, data) {
   const dist = getOrderedDistribution(q, data);
   const noteEl = document.getElementById(`rg-enc-note-${q.id}`);
   if (noteEl) {
-    if (q.id === 'actividad_remunerada') {
-      noteEl.innerHTML = `<i class="fas fa-info-circle" style="color: #07C8CC; margin-right: 4px;"></i> Base total: <strong>${dist.total.toLocaleString()}</strong> estudiantes ocupados (omite <strong>${(dist.totalOmitidos || 0).toLocaleString()}</strong> sin especificar / formativa para reflejar la tasa real sin sesgo)`;
-    } else {
-      noteEl.innerHTML = `<i class="fas fa-check-circle" style="color: #07C8CC; margin-right: 4px;"></i> Base analizada: <strong>${dist.total.toLocaleString()}</strong> respuestas válidas`;
-    }
+    noteEl.innerHTML = `<i class="fas fa-check-circle" style="color: #07C8CC; margin-right: 4px;"></i> Base analizada: <strong>${dist.total.toLocaleString()}</strong> respuestas válidas`;
   }
 
   const stageEl = document.getElementById(`rg-enc-stage-${q.id}`);
@@ -964,7 +961,7 @@ function renderCrossChart(canvasId, q, data, dimension) {
   if (groups.length === 0 || categories.length === 0) return;
 
   const isHorizontal = dimension === 'carrera';
-  const isStacked = !q.multiSelect && q.id !== 'actividad_remunerada';
+  const isStacked = !q.multiSelect;
 
   // Calcular matriz de porcentajes y conteos por grupo
   const matrixPct = {};
@@ -979,8 +976,8 @@ function renderCrossChart(canvasId, q, data, dimension) {
   groups.forEach(g => {
     const rowsInGroup = subset.filter(r => String(r[dimension] || '').trim() === g.key);
     if (q.multiSelect) {
-      const totalG = rowsInGroup.length || 1;
-      groupTotals[g.key] = rowsInGroup.length;
+      const totalG = Calculations.conRespuesta(rowsInGroup, q.col).length || 1;
+      groupTotals[g.key] = totalG;
       categories.forEach(cat => {
         let c = 0;
         rowsInGroup.forEach(r => {
@@ -988,7 +985,7 @@ function renderCrossChart(canvasId, q, data, dimension) {
           if (parts.includes(cat)) c++;
         });
         matrixCount[cat][g.key] = c;
-        matrixPct[cat][g.key] = rowsInGroup.length > 0 ? Math.round((c / totalG) * 1000) / 10 : 0;
+        matrixPct[cat][g.key] = (c / totalG) * 100;
       });
     } else {
       let validRows = 0;
@@ -1001,24 +998,13 @@ function renderCrossChart(canvasId, q, data, dimension) {
           matrixCount[v][g.key] = (matrixCount[v][g.key] || 0) + 1;
         }
       });
-      const denom = (q.id === 'actividad_remunerada') ? (rowsInGroup.length || 1) : (validRows || 1);
+      const denom = validRows || 1;
       groupTotals[g.key] = denom;
 
-      if (isStacked && validRows > 0) {
-        // En gráficos apilados al 100%, calculamos los porcentajes con el Método del Resto Mayor
-        // para que la suma sea exactamente 100% y ningún grupo quede en 99% o 101% ni con huecos en la barra.
-        const counts = categories.map(cat => matrixCount[cat][g.key] || 0);
-        const roundedPcts = (window.Calculations && window.Calculations.distributePercentagesTo100)
-          ? Calculations.distributePercentagesTo100(counts)
-          : counts.map(c => Math.round((c / denom) * 100));
-        categories.forEach((cat, idx) => {
-          matrixPct[cat][g.key] = roundedPcts[idx];
-        });
-      } else {
-        categories.forEach(cat => {
-          matrixPct[cat][g.key] = rowsInGroup.length > 0 ? Math.round((matrixCount[cat][g.key] / denom) * 1000) / 10 : 0;
-        });
-      }
+      // Redondeo directo de cada tramo, como en el informe: la suma puede dar 99 o 101.
+      categories.forEach(cat => {
+        matrixPct[cat][g.key] = Math.round((matrixCount[cat][g.key] / denom) * 100);
+      });
     }
   });
 
@@ -1038,7 +1024,7 @@ function renderCrossChart(canvasId, q, data, dimension) {
     data: groups.map(g => isStacked ? (matrixPct[cat][g.key] || 0) : Math.round(matrixPct[cat][g.key] || 0)),
     rawCounts: groups.map(g => matrixCount[cat][g.key] || 0),
     backgroundColor: (q.id === 'actividad_remunerada')
-      ? (cat === 'Sí' ? '#07C8CC' : '#0a1b44')
+      ? ({ 'Sí': '#07C8CC', 'No': '#0a1b44' }[cat] || '#CBD5E1')
       : PALETTE_WIENER[idx % PALETTE_WIENER.length],
     borderRadius: isStacked ? 1 : 2,
     barPercentage: isHorizontal ? 0.78 : 0.68,
@@ -1048,11 +1034,7 @@ function renderCrossChart(canvasId, q, data, dimension) {
   const noteEl = document.getElementById(`rg-enc-note-${q.id}`);
   if (noteEl) {
     const dimLabel = dimension === 'ciclo' ? 'Ciclo Académico (1 al 14)' : dimension === 'carrera' ? 'Carrera Profesional (programas con muestra ≥ 15)' : 'Sede Institucional';
-    if (q.id === 'actividad_remunerada') {
-      noteEl.innerHTML = `<i class="fas fa-layer-group" style="color: #07C8CC; margin-right: 4px;"></i> Desglose por <strong>${dimLabel}</strong> (porcentajes calculados en base al total de ocupados de cada grupo, omitiendo 'Sin especificar' para evitar sesgo)`;
-    } else {
-      noteEl.innerHTML = `<i class="fas fa-layer-group" style="color: #07C8CC; margin-right: 4px;"></i> Desglose por <strong>${dimLabel}</strong>`;
-    }
+    noteEl.innerHTML = `<i class="fas fa-layer-group" style="color: #07C8CC; margin-right: 4px;"></i> Desglose por <strong>${dimLabel}</strong>`;
   }
 
   activeRGCharts[canvasId] = new Chart(ctx, {

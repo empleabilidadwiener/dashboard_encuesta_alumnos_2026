@@ -26,27 +26,29 @@ export async function loadPerfilNoTrabajaPage(container, data = [], filters = {}
   const pctSobreMuestra = (totalNoTrabajan / totalMuestra * 100).toFixed(1);
 
   // 1. Búsqueda activa inmediata
+  const baseIntencion = Calculations.conRespuesta(noTrabajadores, 'intencion_busqueda').length;
   const buscanActivos = noTrabajadores.filter(d => (d.intencion_busqueda || '').toLowerCase().includes('activamente')).length;
-  const pctBuscanActivos = totalNoTrabajan > 0 ? (buscanActivos / totalNoTrabajan * 100).toFixed(1) : 0;
+  const pctBuscanActivos = baseIntencion > 0 ? (buscanActivos / baseIntencion * 100) : 0;
 
   // 2. Búsqueda a corto plazo (próximos 3 meses)
   const buscan3m = noTrabajadores.filter(d => (d.intencion_busqueda || '').toLowerCase().includes('tres meses')).length;
-  const pctBuscan3m = totalNoTrabajan > 0 ? (buscan3m / totalNoTrabajan * 100).toFixed(1) : 0;
+  const pctBuscan3m = baseIntencion > 0 ? (buscan3m / baseIntencion * 100) : 0;
 
   // 3. Con experiencia previa
   const conExp = noTrabajadores.filter(d => (d.experiencia_previa || '').trim().toLowerCase() === 'sí').length;
-  const pctConExp = totalNoTrabajan > 0 ? (conExp / totalNoTrabajan * 100).toFixed(1) : 0;
+  const baseExp = Calculations.conRespuesta(noTrabajadores, 'experiencia_previa').length;
+  const pctConExp = baseExp > 0 ? (conExp / baseExp * 100) : 0;
 
   // 4. Participación en entrevistas (sobre quienes buscan activamente)
   const enEntrevista = noTrabajadores.filter(d => (d.participado_entrevista || '').trim().toLowerCase() === 'sí').length;
-  const pctEntrevista = buscanActivos > 0 ? (enEntrevista / buscanActivos * 100).toFixed(1) : 0;
+  const pctEntrevista = buscanActivos > 0 ? (enEntrevista / buscanActivos * 100) : 0;
 
   // 5. Búsqueda reciente (< 3 meses, sobre quienes buscan activamente)
   const tiempoReciente = noTrabajadores.filter(d => {
     const t = (d.tiempo_busqueda || '').toLowerCase();
     return t.includes('menos de 1 mes') || t.includes('1 a 3 meses');
   }).length;
-  const pctReciente = buscanActivos > 0 ? (tiempoReciente / buscanActivos * 100).toFixed(1) : 0;
+  const pctReciente = buscanActivos > 0 ? (tiempoReciente / buscanActivos * 100) : 0;
 
   // Opciones de filtros
   const facultades = DataLoader.getFacultades();
@@ -306,7 +308,7 @@ function createChartIntencion(noTrabajadores) {
     label,
     count: countMap[label] || 0
   })).filter(e => e.count > 0);
-  const total = noTrabajadores.length || 1;
+  const total = top.reduce((a, e) => a + e.count, 0) || 1;
 
   const maxChars = typeof window !== 'undefined' && window.innerWidth < 768 ? 26 : 36;
   const labels = top.map(e => Calculations.wrapLabel(e.label, maxChars));

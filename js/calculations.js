@@ -69,40 +69,9 @@ const Calculations = {
     return Z * Math.sqrt(varianza) * 100;
   },
 
-  /**
-   * Distribuye porcentajes enteros usando el método del resto mayor (Largest Remainder Method / Hamilton-Hare)
-   * garantizando que la suma de porcentajes sea exactamente 100% sin dejar huecos ni desbordar.
-   * @param {number[]} counts Array de frecuencias absolutas
-   * @returns {number[]} Array de porcentajes enteros que suman exactamente 100 (o 0 si total es 0)
-   */
-  distributePercentagesTo100(counts = []) {
-    const total = counts.reduce((acc, c) => acc + (Number(c) || 0), 0);
-    if (!total || total <= 0) return counts.map(() => 0);
-
-    const exact = counts.map(c => ((Number(c) || 0) / total) * 100);
-    const floors = exact.map(Math.floor);
-    let diff = 100 - floors.reduce((a, b) => a + b, 0);
-
-    const remainders = exact.map((p, idx) => ({
-      idx,
-      rem: p - floors[idx],
-      count: Number(counts[idx]) || 0
-    }));
-
-    remainders.sort((a, b) => {
-      if (a.count === 0 && b.count > 0) return 1;
-      if (b.count === 0 && a.count > 0) return -1;
-      if (Math.abs(b.rem - a.rem) > 1e-5) return b.rem - a.rem;
-      return b.count - a.count;
-    });
-
-    for (let i = 0; i < diff && i < remainders.length; i++) {
-      if (remainders[i].count > 0) {
-        floors[remainders[i].idx]++;
-      }
-    }
-
-    return floors;
+  // Filas con una respuesta real en `campo` (descarta vacíos, #N/A y "No especifica").
+  conRespuesta(data = [], campo) {
+    return data.filter(d => !['', '#n/a', 'no especifica'].includes((d[campo] || '').trim().toLowerCase()));
   },
 
   getStats(data = []) {
@@ -131,8 +100,8 @@ const Calculations = {
 
     const totalTrabajadores = trabajadores.length; // 4,400 (PEA Ocupada)
     const remunerados = trabajadores.filter(d => (d.actividad_remunerada || '').trim() === 'Sí');
-    const totalRemunerados = remunerados.length; // 2,213 (Con actividad remunerada = Sí)
-    const totalNoRemunerados = totalTrabajadores - totalRemunerados; // 2,187 (Sin remuneración / Formativa)
+    const totalRemunerados = remunerados.length; // 2,269 (Con actividad remunerada = Sí)
+    const totalNoRemunerados = totalTrabajadores - totalRemunerados; // 2,131 (175 No + 1,956 No especifica)
     const totalDesocupados = desocupados.length; // 1,326 (PEA Desocupada / En búsqueda)
     const totalPEA = totalTrabajadores + totalDesocupados; // 5,726 (excluye los 1,507 vacíos de la columna central)
     const totalNoPEA = inactivos.length; // 1,507 (Vacíos en la columna central / Inactivos)
@@ -141,7 +110,7 @@ const Calculations = {
     // Nivel de Empleabilidad Oficial sobre la PEA (excluyendo vacíos / No PEA): 4400 / 5726 = 76.8%
     const tasaEmpleabilidad = totalPEA > 0 ? (totalTrabajadores / totalPEA) * 100 : 0;
 
-    // Porcentaje de Actividad Remunerada (Sí) sobre ocupados: 2213 / 4400 = 50.3%
+    // Porcentaje de Actividad Remunerada (Sí) sobre ocupados: 2269 / 4400 = 51.6%
     const tasaActividadRemunerada = totalTrabajadores > 0 ? (totalRemunerados / totalTrabajadores) * 100 : 0;
 
     // Tasa Bruta de Ocupación Estudiantil sobre el total de la muestra: 4400 / 7233 = 60.8%
@@ -297,8 +266,8 @@ const Calculations = {
     return Object.values(map)
       .map(item => ({
         ...item,
-        tasaEmpleabilidad: item.pea > 0 ? Math.round((item.trabajan / item.pea) * 1000) / 10 : 0,
-        tasaOcupacionTotal: item.total > 0 ? Math.round((item.trabajan / item.total) * 1000) / 10 : 0
+        tasaEmpleabilidad: item.pea > 0 ? (item.trabajan / item.pea) * 100 : 0,
+        tasaOcupacionTotal: item.total > 0 ? (item.trabajan / item.total) * 100 : 0
       }))
       .sort((a, b) => b.tasaEmpleabilidad - a.tasaEmpleabilidad);
   },
@@ -334,8 +303,8 @@ const Calculations = {
     return Object.values(map)
       .map(item => ({
         ...item,
-        tasaEmpleabilidad: item.pea > 0 ? Math.round((item.trabajan / item.pea) * 1000) / 10 : 0,
-        tasaOcupacionTotal: item.total > 0 ? Math.round((item.trabajan / item.total) * 1000) / 10 : 0
+        tasaEmpleabilidad: item.pea > 0 ? (item.trabajan / item.pea) * 100 : 0,
+        tasaOcupacionTotal: item.total > 0 ? (item.trabajan / item.total) * 100 : 0
       }))
       .sort((a, b) => b.tasaEmpleabilidad - a.tasaEmpleabilidad);
   },
@@ -373,8 +342,8 @@ const Calculations = {
     return Object.values(map)
       .map(item => ({
         ...item,
-        tasaEmpleabilidad: item.pea > 0 ? Math.round((item.trabajan / item.pea) * 1000) / 10 : 0,
-        tasaOcupacionTotal: item.total > 0 ? Math.round((item.trabajan / item.total) * 1000) / 10 : 0
+        tasaEmpleabilidad: item.pea > 0 ? (item.trabajan / item.pea) * 100 : 0,
+        tasaOcupacionTotal: item.total > 0 ? (item.trabajan / item.total) * 100 : 0
       }))
       .sort((a, b) => a.ciclo - b.ciclo);
   },
@@ -410,8 +379,8 @@ const Calculations = {
     return Object.values(map)
       .map(item => ({
         ...item,
-        tasaEmpleabilidad: item.pea > 0 ? Math.round((item.trabajan / item.pea) * 1000) / 10 : 0,
-        tasaOcupacionTotal: item.total > 0 ? Math.round((item.trabajan / item.total) * 1000) / 10 : 0
+        tasaEmpleabilidad: item.pea > 0 ? (item.trabajan / item.pea) * 100 : 0,
+        tasaOcupacionTotal: item.total > 0 ? (item.trabajan / item.total) * 100 : 0
       }))
       .sort((a, b) => b.tasaEmpleabilidad - a.tasaEmpleabilidad);
   },
@@ -453,11 +422,11 @@ const Calculations = {
         conoceNoUso,
         uso,
         total,
-        pctNoConoce: Math.round((noConoce / total) * 1000) / 10,
-        pctConoceNoUso: Math.round((conoceNoUso / total) * 1000) / 10,
-        pctConoce: Math.round((conoceNoUso / total) * 1000) / 10,
-        pctUso: Math.round((uso / total) * 1000) / 10,
-        pctUtilizado: Math.round((uso / total) * 1000) / 10
+        pctNoConoce: (noConoce / total) * 100,
+        pctConoceNoUso: (conoceNoUso / total) * 100,
+        pctConoce: (conoceNoUso / total) * 100,
+        pctUso: (uso / total) * 100,
+        pctUtilizado: (uso / total) * 100
       });
     });
 
@@ -499,7 +468,7 @@ const Calculations = {
         medianamente,
         pocoNada,
         altaEficacia,
-        pctAltaEficacia: Math.round((altaEficacia / total) * 1000) / 10
+        pctAltaEficacia: (altaEficacia / total) * 100
       };
     });
   },
@@ -539,8 +508,8 @@ const Calculations = {
       .map(item => ({
         ...item,
         sinRemuneracionOFormativa: item.ocupados - item.remunerados,
-        tasaRemuneradaOcupados: item.ocupados > 0 ? Math.round((item.remunerados / item.ocupados) * 1000) / 10 : 0,
-        tasaRemuneradaPea: item.pea > 0 ? Math.round((item.remunerados / item.pea) * 1000) / 10 : 0
+        tasaRemuneradaOcupados: item.ocupados > 0 ? (item.remunerados / item.ocupados) * 100 : 0,
+        tasaRemuneradaPea: item.pea > 0 ? (item.remunerados / item.pea) * 100 : 0
       }))
       .sort((a, b) => b.tasaRemuneradaOcupados - a.tasaRemuneradaOcupados);
   },
@@ -579,8 +548,8 @@ const Calculations = {
       .map(item => ({
         ...item,
         sinRemuneracionOFormativa: item.ocupados - item.remunerados,
-        tasaRemuneradaOcupados: item.ocupados > 0 ? Math.round((item.remunerados / item.ocupados) * 1000) / 10 : 0,
-        tasaRemuneradaPea: item.pea > 0 ? Math.round((item.remunerados / item.pea) * 1000) / 10 : 0
+        tasaRemuneradaOcupados: item.ocupados > 0 ? (item.remunerados / item.ocupados) * 100 : 0,
+        tasaRemuneradaPea: item.pea > 0 ? (item.remunerados / item.pea) * 100 : 0
       }))
       .sort((a, b) => b.tasaRemuneradaOcupados - a.tasaRemuneradaOcupados);
   },
@@ -621,8 +590,8 @@ const Calculations = {
       .map(item => ({
         ...item,
         sinRemuneracionOFormativa: item.ocupados - item.remunerados,
-        tasaRemuneradaOcupados: item.ocupados > 0 ? Math.round((item.remunerados / item.ocupados) * 1000) / 10 : 0,
-        tasaRemuneradaPea: item.pea > 0 ? Math.round((item.remunerados / item.pea) * 1000) / 10 : 0
+        tasaRemuneradaOcupados: item.ocupados > 0 ? (item.remunerados / item.ocupados) * 100 : 0,
+        tasaRemuneradaPea: item.pea > 0 ? (item.remunerados / item.pea) * 100 : 0
       }))
       .sort((a, b) => a.ciclo - b.ciclo);
   }
